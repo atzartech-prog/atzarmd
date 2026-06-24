@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AtzarMD — Premium WYSIWYG Markdown Editor</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <meta name="description" content="A premium, state-of-the-art WYSIWYG Markdown editor with live preview, sync scroll, auto-save drafts, local storage, and download capabilities.">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- MarkedJS for Markdown Parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body class="dark-theme">
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          <span>AtzarMD</span>
+        </div>
+        <button class="icon-btn close-sidebar-btn" id="closeSidebarBtn" title="Close Sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+      </div>
+
+      <!-- Action Panel -->
+      <div class="sidebar-actions">
+        <button class="btn btn-primary btn-block" id="newDocBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          New Document
+        </button>
+        <button class="btn btn-secondary btn-block" id="importBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          Import File
+        </button>
+        <input type="file" id="fileInput" accept=".md,.txt" style="display: none;">
+      </div>
+
+      <!-- Saved Drafts Section -->
+      <div class="drafts-section">
+        <div class="section-title">
+          <span>Saved Drafts</span>
+          <span class="count-badge" id="draftsCount">0</span>
+        </div>
+        <div class="drafts-list" id="draftsList">
+          <!-- Draft items will be injected here via JS -->
+          <div class="no-drafts">No saved drafts yet.</div>
+        </div>
+      </div>
+
+      <!-- Settings Panel -->
+      <div class="sidebar-footer">
+        <div class="theme-toggle-container">
+          <span>Dark Mode</span>
+          <label class="switch">
+            <input type="checkbox" id="themeSwitch" checked>
+            <span class="slider round"></span>
+          </label>
+        </div>
+        <div class="auto-save-info">
+          <span>Auto-save: Active</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="main-header">
+        <div class="header-left">
+          <button class="icon-btn menu-btn" id="menuBtn" title="Open Sidebar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <div class="document-title-wrapper">
+            <input type="text" id="documentTitle" value="Untitled Draft" placeholder="Document title..." class="document-title-input">
+            <span class="save-status" id="saveStatus">Draft saved</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Mode Switcher -->
+          <div class="mode-tabs">
+            <button class="tab-btn active" data-mode="wysiwyg" id="tabWysiwyg">Visual Editor</button>
+            <button class="tab-btn" data-mode="markdown" id="tabMarkdown">Markdown Code</button>
+            <button class="tab-btn" data-mode="split" id="tabSplit">Split View</button>
+          </div>
+
+          <!-- Export Actions -->
+          <div class="dropdown-wrapper">
+            <button class="btn btn-secondary dropdown-trigger" id="exportBtnTrigger">
+              <span>Export & Download</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="dropdown-menu" id="exportMenu">
+              <button class="dropdown-item" id="downloadMdBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                Download Markdown (.md)
+              </button>
+              <button class="dropdown-item" id="downloadHtmlBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                Download HTML (.html)
+              </button>
+              <hr class="dropdown-divider">
+              <button class="dropdown-item" id="copyMdBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                Copy Raw Markdown
+              </button>
+              <button class="dropdown-item" id="copyHtmlBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                Copy Rendered HTML
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Formatting Toolbar -->
+      <section class="toolbar" id="toolbar">
+        <div class="toolbar-group">
+          <button class="tool-btn" id="undoBtn" title="Undo (Ctrl+Z)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          </button>
+          <button class="tool-btn" id="redoBtn" title="Redo (Ctrl+Y)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <!-- Headings Dropdown -->
+          <div class="select-wrapper">
+            <select id="headingSelect" title="Paragraph / Headings" class="toolbar-select">
+              <option value="p">Paragraph</option>
+              <option value="h1">Heading 1</option>
+              <option value="h2">Heading 2</option>
+              <option value="h3">Heading 3</option>
+              <option value="h4">Heading 4</option>
+              <option value="h5">Heading 5</option>
+              <option value="h6">Heading 6</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <button class="tool-btn" id="boldBtn" title="Bold (Ctrl+B)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>
+          </button>
+          <button class="tool-btn" id="italicBtn" title="Italic (Ctrl+I)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/></svg>
+          </button>
+          <button class="tool-btn" id="underlineBtn" title="Underline (Ctrl+U)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a6 6 0 0 0 6 6 6 6 0 0 0 6-6V3"/><line x1="4" x2="20" y1="21" y2="21"/></svg>
+          </button>
+          <button class="tool-btn" id="strikeBtn" title="Strikethrough">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H9a3 3 0 0 0-2.83 4H19a3 3 0 0 1-2.83 4H7a3 3 0 0 0 2.83 4h7a3 3 0 0 0 3-3"/><line x1="4" x2="20" y1="12" y2="12"/></svg>
+          </button>
+          <button class="tool-btn" id="codeInlineBtn" title="Inline Code">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <button class="tool-btn" id="ulBtn" title="Bullet List">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+          </button>
+          <button class="tool-btn" id="olBtn" title="Numbered List">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="21" y1="6" y2="6"/><line x1="10" x2="21" y1="12" y2="12"/><line x1="10" x2="21" y1="18" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+          </button>
+          <button class="tool-btn" id="taskListBtn" title="Checklist / Task List">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><line x1="14" x2="21" y1="6" y2="6"/><line x1="14" x2="21" y1="17" y2="17"/></svg>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <button class="tool-btn" id="quoteBtn" title="Blockquote">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3a2.23 2.23 0 0 0-2.2 2c-.18 1.42.34 2.8 1.4 3.66C14.73 9.4 14 10.9 14 12.5V17a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-1c-.08 0-.15-.02-.2-.07a.93.93 0 0 1-.22-.6c0-1.8 1.5-3.3 3.3-3.3V3h-2.9ZM3 3a2.23 2.23 0 0 0-2.2 2c-.18 1.42.34 2.8 1.4 3.66C1.73 9.4 1 10.9 1 12.5V17a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5c-.08 0-.15-.02-.2-.07a.93.93 0 0 1-.22-.6c0-1.8 1.5-3.3 3.3-3.3V3H5Z"/></svg>
+          </button>
+          <button class="tool-btn" id="codeBlockBtn" title="Code Block">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="9" x2="15" y1="9" y2="9"/><line x1="9" x2="13" y1="13" y2="13"/></svg>
+          </button>
+          <button class="tool-btn" id="hrBtn" title="Horizontal Rule">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" x2="19" y1="12" y2="12"/></svg>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <button class="tool-btn" id="linkBtn" title="Insert Link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
+          <button class="tool-btn" id="imageBtn" title="Insert Image">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          </button>
+          <button class="tool-btn" id="tableBtn" title="Insert Table">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>
+          </button>
+          <button class="tool-btn" id="iconPickerBtn" title="Insert Icon / Emoji">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <button class="tool-btn" id="alignLeftBtn" title="Align Left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="3" y1="6" y2="6"/><line x1="15" x2="3" y1="12" y2="12"/><line x1="17" x2="3" y1="18" y2="18"/></svg>
+          </button>
+          <button class="tool-btn" id="alignCenterBtn" title="Align Center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="3" y1="6" y2="6"/><line x1="18" x2="6" y1="12" y2="12"/><line x1="21" x2="3" y1="18" y2="18"/></svg>
+          </button>
+          <button class="tool-btn" id="alignRightBtn" title="Align Right">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="3" y1="6" y2="6"/><line x1="21" x2="9" y1="12" y2="12"/><line x1="21" x2="7" y1="18" y2="18"/></svg>
+          </button>
+          <button class="tool-btn" id="clearFormatBtn" title="Clear Formatting">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><line x1="8" x2="16" y1="10" y2="14"/><line x1="16" x2="8" y1="10" y2="14"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Editor Panel Area -->
+      <section class="editor-panels">
+        <!-- Visual WYSIWYG Editor Mode -->
+        <div class="panel-container active" id="wysiwygContainer">
+          <div class="editor-visual" id="wysiwygEditor" contenteditable="true" placeholder="Start writing something beautiful..."></div>
+        </div>
+
+        <!-- Markdown Code Mode -->
+        <div class="panel-container" id="markdownContainer">
+          <textarea class="editor-markdown" id="markdownEditor" placeholder="Type raw markdown here..."></textarea>
+        </div>
+
+        <!-- Split Mode (Show both Textarea & Preview side-by-side) -->
+        <div class="panel-container" id="splitContainer">
+          <div class="split-pane pane-left">
+            <textarea class="editor-markdown" id="splitMarkdownEditor" placeholder="Type markdown here..."></textarea>
+          </div>
+          <div class="split-pane-divider"></div>
+          <div class="split-pane pane-right markdown-body" id="splitPreview">
+            <!-- Preview markup will be rendered here -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer Bar -->
+      <footer class="main-footer">
+        <div class="stats">
+          <span class="stat-item"><strong id="wordCount">0</strong> words</span>
+          <span class="stat-separator">•</span>
+          <span class="stat-item"><strong id="charCount">0</strong> characters</span>
+          <span class="stat-separator">•</span>
+          <span class="stat-item"><strong id="readTime">1</strong> min read</span>
+        </div>
+        <div class="system-status" id="systemStatus">Ready</div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Interactive Modals -->
+  
+  <!-- Link Modal -->
+  <div class="modal-backdrop" id="linkModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Insert Hyperlink</h3>
+        <button class="icon-btn close-modal-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="linkText">Display Text</label>
+          <input type="text" id="linkText" placeholder="e.g., Google">
+        </div>
+        <div class="form-group">
+          <label for="linkUrl">URL</label>
+          <input type="url" id="linkUrl" placeholder="https://example.com" value="https://">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary cancel-modal-btn">Cancel</button>
+        <button class="btn btn-primary" id="insertLinkSubmit">Insert Link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Modal -->
+  <div class="modal-backdrop" id="imageModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Insert Image</h3>
+        <button class="icon-btn close-modal-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="imgAlt">Alt Text / Description</label>
+          <input type="text" id="imgAlt" placeholder="e.g., Nature Image">
+        </div>
+        <div class="form-group">
+          <label for="imgUrl">Image URL</label>
+          <input type="url" id="imgUrl" placeholder="https://example.com/image.png" value="https://">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary cancel-modal-btn">Cancel</button>
+        <button class="btn btn-primary" id="insertImageSubmit">Insert Image</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Modal -->
+  <div class="modal-backdrop" id="tableModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Insert Table</h3>
+        <button class="icon-btn close-modal-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group col-6">
+            <label for="tableCols">Columns</label>
+            <input type="number" id="tableCols" min="1" max="10" value="3">
+          </div>
+          <div class="form-group col-6">
+            <label for="tableRows">Rows</label>
+            <input type="number" id="tableRows" min="1" max="15" value="3">
+          </div>
+        </div>
+        <!-- Simple grid picker visual representation -->
+        <div class="grid-picker-container">
+          <label>Select Size</label>
+          <div class="grid-picker" id="gridPicker">
+            <!-- Dynamically generated grids in JS -->
+          </div>
+          <span class="grid-picker-label" id="gridPickerLabel">3 x 3 Table</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary cancel-modal-btn">Cancel</button>
+        <button class="btn btn-primary" id="insertTableSubmit">Insert Table</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Icon / Emoji Modal -->
+  <div class="modal-backdrop" id="iconModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>Insert Icon / Emoji</h3>
+        <button class="icon-btn close-modal-btn">&times;</button>
+      </div>
+      <div class="modal-body icon-modal-body">
+        <div class="icon-tabs">
+          <button class="icon-tab-btn active" data-category="smileys">Smileys</button>
+          <button class="icon-tab-btn" data-category="gestures">Gestures</button>
+          <button class="icon-tab-btn" data-category="tech">Tech & Work</button>
+          <button class="icon-tab-btn" data-category="symbols">Symbols</button>
+          <button class="icon-tab-btn" data-category="shapes">Shapes & Arrows</button>
+        </div>
+        <div class="icon-grid-container">
+          <div class="icon-grid active" id="category-smileys"></div>
+          <div class="icon-grid" id="category-gestures"></div>
+          <div class="icon-grid" id="category-tech"></div>
+          <div class="icon-grid" id="category-symbols"></div>
+          <div class="icon-grid" id="category-shapes"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary cancel-modal-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="app.js"></script>
+</body>
+</html>
